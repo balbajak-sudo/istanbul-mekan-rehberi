@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <title>İstanbul Mekan Rehberi</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; padding: 0; }
+    #map { height: 500px; }
+    #controls { padding: 10px; background: #f4f4f4; }
+    select, button { margin-right: 10px; padding: 5px; }
+    #suggestions { margin-top: 10px; }
+  </style>
+</head>
+<body>
+
+<div id="controls">
+  <label for="district">İlçe Seç: </label>
+  <select id="district">
+    <option value="all">Tümü</option>
+    <option value="Şişli">Şişli</option>
+    <option value="Üsküdar">Üsküdar</option>
+    <option value="Beşiktaş">Beşiktaş</option>
+    <option value="Bakırköy">Bakırköy</option>
+    <option value="Beykoz">Beykoz</option>
+    <option value="Beyoğlu">Beyoğlu</option>
+    <option value="Eyüpsultan">Eyüpsultan</option>
+    <option value="Fatih">Fatih</option>
+    <option value="Kadıköy">Kadıköy</option>
+    <option value="Sarıyer">Sarıyer</option>
+  </select>
+  <button id="randomBtn">Rastgele 3 Öneri</button>
+</div>
+
+<div id="suggestions"></div>
+<div id="map"></div>
+
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+<script>
+  // Tüm mekan verileri
+  const places = [
+    // --- ŞİŞLİ ---
+    {name: "Nadide Meyhane", lat: 41.0698657, lng: 29.0076496, district: "Şişli"},
+    {name: "Müstakil Restaurant", lat: 41.069429, lng: 29.007859, district: "Şişli"},
+    {name: "Ispartalı 1937", lat: 41.0595901, lng: 28.986193, district: "Şişli"},
+    {name: "Juan Valdez | Harbiye", lat: 41.043051, lng: 28.987053, district: "Şişli"},
+    {name: "Federal Coffee", lat: 41.0513682, lng: 28.9969078, district: "Şişli"},
+    {name: "Kiva Bomonti", lat: 41.0582913, lng: 28.9808932, district: "Şişli"},
+    {name: "Madera İstanbul", lat: 41.0476232, lng: 28.9900865, district: "Şişli"},
+    {name: "Cooklife", lat: 41.0580685, lng: 28.9778697, district: "Şişli"},
+    {name: "Bond Coffee Co. Fulya", lat: 41.0649059, lng: 28.9963769, district: "Şişli"},
+    {name: "Zucca Pizza", lat: 41.0521936, lng: 28.988873, district: "Şişli"},
+    {name: "Bohem's Coffee", lat: 41.0421663, lng: 28.9855842, district: "Şişli"},
+    {name: "Ihlamur Kasrı", lat: 41.0506935, lng: 29.0022493, district: "Şişli"},
+    {name: "Kruvasan", lat: 41.0499602, lng: 28.9906346, district: "Şişli"},
+    // --- ÜSKÜDAR ---
+    {name: "Feira Lounge", lat: 41.0325704, lng: 29.0346844, district: "Üsküdar"},
+    {name: "Runge Coffee Roastery Üsküdar", lat: 41.0153025, lng: 29.0282854, district: "Üsküdar"},
+    {name: "Pizza Amore Üsküdar", lat: 41.0236882, lng: 29.0176566, district: "Üsküdar"},
+    {name: "Focamia", lat: 41.0495536, lng: 29.0543638, district: "Üsküdar"},
+    {name: "Veronika Çikolata", lat: 41.013783, lng: 29.0552102, district: "Üsküdar"},
+    {name: "Müzelik Cafe", lat: 41.0506299, lng: 29.0540959, district: "Üsküdar"},
+    {name: "Ira Bakery", lat: 41.0242894, lng: 29.0129632, district: "Üsküdar"},
+    {name: "Stiela Cafe", lat: 41.0745824, lng: 29.0741768, district: "Üsküdar"},
+    {name: "Onion Cafe&Restaurant", lat: 41.0239388, lng: 29.0149815, district: "Üsküdar"},
+    {name: "Lezzet Arayanlara", lat: 41.0576111, lng: 29.0655656, district: "Üsküdar"},
+    {name: "Pastafarian", lat: 41.0359668, lng: 29.0299495, district: "Üsküdar"},
+    {name: "Beylerbeyi Sarayı", lat: 41.0426451, lng: 29.039905, district: "Üsküdar"},
+    {name: "KAF Cafe Restoran", lat: 41.0249068, lng: 29.060154, district: "Üsküdar"},
+    {name: "Zeynep Kamil Kokoreç Recep Usta", lat: 41.0173887, lng: 29.0223639, district: "Üsküdar"},
+    {name: "Metet Közde Döner, Kuzguncuk", lat: 41.0352605, lng: 29.0303512, district: "Üsküdar"},
+    {name: "Neruda Coffee", lat: 41.0355753, lng: 29.0298418, district: "Üsküdar"},
+    {name: "Name Kuzguncuk Cafe", lat: 41.0354877, lng: 29.030442, district: "Üsküdar"},
+    {name: "Çikolata Kahve İstanbul", lat: 41.0500318, lng: 29.0528889, district: "Üsküdar"},
+    {name: "Bu & Bu Dondurma Çengelköy", lat: 41.0496965, lng: 29.0541295, district: "Üsküdar"},
+    // --- BEŞİKTAŞ ---
+    {name: "Wingo Fried Chicken", lat: 41.0439607, lng: 29.0018301, district: "Beşiktaş"},
+    {name: "Resim Müzesi", lat: 41.0396748, lng: 29.0027006, district: "Beşiktaş"},
+    {name: "Ali Ocakbaşı Kuruçeşme", lat: 41.0561499, lng: 29.0346849, district: "Beşiktaş"},
+    {name: "Taff Burger Akaretler", lat: 41.0429239, lng: 29.002584, district: "Beşiktaş"},
+    {name: "White Pepper", lat: 41.0392789, lng: 28.9956427, district: "Beşiktaş"},
+    {name: "Joyful Artisan Bakery", lat: 41.0847898, lng: 29.033491, district: "Beşiktaş"},
+    {name: "Mio Cesta | Coffee & Dessert", lat: 41.0674245, lng: 29.0432349, district: "Beşiktaş"},
+    {name: "Ninda Bebek", lat: 41.0771908, lng: 29.0436817, district: "Beşiktaş"},
+    {name: "Aşşk Kahve", lat: 41.0579016, lng: 29.0361306, district: "Beşiktaş"},
+    {name: "MantıGo", lat: 41.0452967, lng: 29.0033806, district: "Beşiktaş"},
+    {name: "SEASON Artisan Bakery", lat: 41.0795033, lng: 29.0448874, district: "Beşiktaş"},
+    {name: "Bnova Bebek", lat: 41.0821623, lng: 29.0429014, district: "Beşiktaş"},
+    {name: "VOI Central", lat: 41.0796738, lng: 29.038043, district: "Beşiktaş"},
+    {name: "Hide Arnavutkoy", lat: 41.0679075, lng: 29.0441306, district: "Beşiktaş"},
+    {name: "Philly's", lat: 41.0453881, lng: 29.0026292, district: "Beşiktaş"},
+    {name: "Nite İstanbul", lat: 41.049301, lng: 29.026231, district: "Beşiktaş"},
+    {name: "Deal Coffee", lat: 41.0504655, lng: 29.0070627, district: "Beşiktaş"},
+    {name: "The Smashy", lat: 41.0442538, lng: 29.0010155, district: "Beşiktaş"},
+    {name: "Betro Burger Beşiktaş", lat: 41.0438791, lng: 29.0019298, district: "Beşiktaş"},
+    {name: "Biber Burger", lat: 41.0425857, lng: 29.0087942, district: "Beşiktaş"},
+    {name: "Upperdeck American Diner", lat: 41.0431745, lng: 29.0062084, district: "Beşiktaş"},
+    {name: "Papatya Dürüm", lat: 41.067801, lng: 29.043186, district: "Beşiktaş"},
+    {name: "Salt Fried Chicken Akaretler", lat: 41.0443357, lng: 29.0010673, district: "Beşiktaş"},
+    {name: "ORTAKÖY POLİSEVİ SOSYAL TESİSİ (KONAKLAMA YOKTUR)", lat: 41.0495682, lng: 29.0292702, district: "Beşiktaş"},
+    {name: "Şeker Ahmet Paşa Çay Salonu", lat: 41.0397082, lng: 29.0029058, district: "Beşiktaş"},
+    {name: "Petra Roasting Co Bebek", lat: 41.0807546, lng: 29.0446496, district: "Beşiktaş"},
+    {name: "Really Fried Chicken Beşiktaş", lat: 41.044623, lng: 29.0029276, district: "Beşiktaş"},
+    {name: "Bond Coffee Co. Ortaköy", lat: 41.0520187, lng: 29.0240286, district: "Beşiktaş"},
+    // --- BAKIRKÖY ---
+    {name: "Spada Di Napoli Pizzeria - Napoletana Pizza", lat: 40.9942989, lng: 28.8705404, district: "Bakırköy"},
+    {name: "Perry Coffee", lat: 40.9816695, lng: 28.8463281, district: "Bakırköy"},
+    {name: "Vøler Coffee & Eatery", lat: 40.9833373, lng: 28.8449319, district: "Bakırköy"},
+    {name: "Tiramisu Duca", lat: 40.9837948, lng: 28.7919047, district: "Bakırköy"},
+    {name: "Collective", lat: 40.983771, lng: 28.8481188, district: "Bakırköy"},
+    {name: "Dürümzade", lat: 41.0353224, lng: 28.9772705, district: "Bakırköy"},
+    {name: "Vento Romano", lat: 40.9761357, lng: 28.8757871, district: "Bakırköy"},
+    {name: "Gusto Napoletano", lat: 40.9754101, lng: 28.8755748, district: "Bakırköy"},
+    {name: "Cake Factory", lat: 40.9888429, lng: 28.8739229, district: "Bakırköy"},
+    {name: "D'jon Burger", lat: 40.9836055, lng: 28.8497323, district: "Bakırköy"},
+    {name: "Sürmene Döner", lat: 40.9919877, lng: 28.7805755, district: "Bakırköy"},
+    {name: "Pizza V Ataköy", lat: 40.9903132, lng: 28.8352279, district: "Bakırköy"},
+    {name: "Bronzo Pizza", lat: 40.9831005, lng: 28.8681387, district: "Bakırköy"},
+    {name: "Başak Cafe Bistro", lat: 40.9811277, lng: 28.8753953, district: "Bakırköy"},
+    {name: "Australian Coffee Shop", lat: 40.9789171, lng: 28.8725187, district: "Bakırköy"},
+    {name: "What The Coffee Yeşilköy", lat: 40.962351, lng: 28.8248468, district: "Bakırköy"},
+    {name: "Cros Coffee House", lat: 40.9786503, lng: 28.8725648, district: "Bakırköy"},
+    {name: "Romu Ristorante", lat: 40.9793919, lng: 28.8547989, district: "Bakırköy"},
+    {name: "Dumantı Dünya Mantıları", lat: 40.9610683, lng: 28.824505, district: "Bakırköy"},
+    {name: "COFFEE CRAFTERS YEŞİLKÖY", lat: 40.960285, lng: 28.8239548, district: "Bakırköy"},
+    {name: "Havuş Lokantası", lat: 40.9756405, lng: 28.8618093, district: "Bakırköy"},
+    {name: "Feyzala Kurabiye", lat: 40.979629, lng: 28.8747211, district: "Bakırköy"},
+    {name: "Michetta - Yeşilköy", lat: 40.9604603, lng: 28.8240515, district: "Bakırköy"},
+    {name: "Pizza Krema Bakırköy", lat: 40.9792573, lng: 28.8722099, district: "Bakırköy"},
+    // --- BEYKOZ ---
+    {name: "Çam Vadisi cafe", lat: 41.1776231, lng: 29.0958964, district: "Beykoz"},
+    {name: "Nuba İstanbul", lat: 41.1285404, lng: 29.1410759, district: "Beykoz"},
+    {name: "1401 Food & Drink Çubuklu", lat: 41.1066036, lng: 29.0743865, district: "Beykoz"},
+    {name: "Zeynepp Restaurant & Cafe & Patisserie Kahvalti Polonezköy", lat: 41.1130841, lng: 29.2113362, district: "Beykoz"},
+    {name: "Milada", lat: 41.0831489, lng: 29.0670823, district: "Beykoz"},
+    {name: "Magnolia Shop Kavacık", lat: 41.0914459, lng: 29.0961685, district: "Beykoz"},
+    {name: "Küçüksu Kasrı (Milli Saraylar)", lat: 41.0784181, lng: 29.0648789, district: "Beykoz"},
+    {name: "BAYKUŞ DAĞ EVİ", lat: 41.1620397, lng: 29.1862634, district: "Beykoz"},
+    {name: "Espresso Perfetto - Grizzly Coffee Roastery Co.", lat: 41.1148056, lng: 29.1427778, district: "Beykoz"},
+    // --- BEYOĞLU ---
+    {name: "Karabatak Karaköy", lat: 41.0252907, lng: 28.9792758, district: "Beyoğlu"},
+    {name: "The Allis Istanbul", lat: 41.03032, lng: 28.9730822, district: "Beyoğlu"},
+    {name: "Faw Coffee", lat: 41.0315477, lng: 28.9816988, district: "Beyoğlu"},
+    {name: "Poff&Stroop", lat: 41.0272215, lng: 28.9735981, district: "Beyoğlu"},
+    {name: "Le Oba Coffee House", lat: 41.032195, lng: 28.9842901, district: "Beyoğlu"},
+    {name: "Norm Coffee", lat: 41.031965, lng: 28.985308, district: "Beyoğlu"},
+    {name: "Görele Pide Şakir Usta", lat: 41.037165, lng: 28.963691, district: "Beyoğlu"},
+    {name: "New York Bagel & Coffee Çukurcuma", lat: 41.0335566, lng: 28.9814072, district: "Beyoğlu"},
+    {name: "Limon Kahvaltı - Galata", lat: 41.0260895, lng: 28.97543, district: "Beyoğlu"},
+    {name: "Sakarya Tatlıcısı", lat: 41.034207, lng: 28.9768589, district: "Beyoğlu"},
+    {name: "Béatrice Rooftop, Restaurant", lat: 41.029124, lng: 28.973268, district: "Beyoğlu"},
+    {name: "Kronotrop Karaköy", lat: 41.0253435, lng: 28.979021, district: "Beyoğlu"},
+    {name: "Antakya İşi Sokak Lezzetleri & Tek Tek Ocakbaşı", lat: 41.0347648, lng: 28.9771812, district: "Beyoğlu"},
+    {name: "IL CORTILE Ristorante Pizzeria", lat: 41.0250404, lng: 28.9733897, district: "Beyoğlu"},
+    {name: "Galata Simitçisi", lat: 41.0248752, lng: 28.9791711, district: "Beyoğlu"},
+    {name: "1924 İstanbul", lat: 41.0328458, lng: 28.9760525, district: "Beyoğlu"},
+    {name: "Dolce Profiterol", lat: 41.0332052, lng: 28.9820172, district: "Beyoğlu"},
+    {name: "Federal Galata", lat: 41.0262739, lng: 28.9736633, district: "Beyoğlu"},
+    {name: "Salon GALATA", lat: 41.0236508, lng: 28.9746544, district: "Beyoğlu"},
+    {name: "Rafi Karaköy / Breakfast, Coffee, Dessert & Asian Street Food", lat: 41.0254188, lng: 28.979202, district: "Beyoğlu"},
+    {name: "Runner Up", lat: 41.0346506, lng: 28.9923013, district: "Beyoğlu"},
+    {name: "Aynalıkavak Kasrı", lat: 41.0379354, lng: 28.9553663, district: "Beyoğlu"},
+    {name: "Kırmızı Kedi Pera", lat: 41.0277584, lng: 28.9736469, district: "Beyoğlu"},
+    {name: "Boheme Pizza & Panino", lat: 41.0348919, lng: 28.9828921, district: "Beyoğlu"},
+    {name: "Mangal Keyfi", lat: 41.0357356, lng: 28.9807178, district: "Beyoğlu"},
+    {name: "Cafe da Giovanni", lat: 41.031816, lng: 28.978557, district: "Beyoğlu"},
+    {name: "F&B Culture", lat: 41.0251647, lng: 28.9743161, district: "Beyoğlu"},
+    {name: "Galatta Karaköy 1950", lat: 41.0232746, lng: 28.9771328, district: "Beyoğlu"},
+    {name: "Minoa Pera", lat: 41.029924, lng: 28.97326, district: "Beyoğlu"},
+    {name: "Karaköy Çorba Evi", lat: 41.0243312, lng: 28.9784243, district: "Beyoğlu"},
+    {name: "Genova 1050 - Karaköy", lat: 41.0240389, lng: 28.9728789, district: "Beyoğlu"},
+    {name: "Müz Botanik & Kahve", lat: 41.0318944, lng: 28.9796111, district: "Beyoğlu"},
+    {name: "Journey Café Cihangir", lat: 41.0301457, lng: 28.9837991, district: "Beyoğlu"},
+    {name: "Books & Coffee Şişhane", lat: 41.0277726, lng: 28.9735915, district: "Beyoğlu"},
+    {name: "Kava Coffee Roasting", lat: 41.0248168, lng: 28.9778581, district: "Beyoğlu"},
+    {name: "Jadore Chocolatier", lat: 41.0329666, lng: 28.9763145, district: "Beyoğlu"},
+    // --- EYÜPSULTAN ---
+    {name: "Picculina Coffee House", lat: 41.1766167, lng: 28.8889189, district: "Eyüpsultan"},
+    {name: "Sütçüoğulları Muhallebicisi Alibeyköy", lat: 41.0763273, lng: 28.9460431, district: "Eyüpsultan"},
+    {name: "Nove Coffee Eatery Göktürk", lat: 41.1800508, lng: 28.8844407, district: "Eyüpsultan"},
+    {name: "Bemy Bakery", lat: 41.1783371, lng: 28.8868177, district: "Eyüpsultan"},
+    {name: "Noir Pit Coffee Co. Göktürk", lat: 41.1772998, lng: 28.8876643, district: "Eyüpsultan"},
+    {name: "9KAHVE GÖKTÜRK", lat: 41.1779243, lng: 28.8861889, district: "Eyüpsultan"},
+    {name: "Cups & Clouds Coffee Göktürk", lat: 41.1790547, lng: 28.8870135, district: "Eyüpsultan"},
+    {name: "pequ coffee & tea", lat: 41.1540857, lng: 28.9163275, district: "Eyüpsultan"},
+    {name: "Pangea Roasting Company HQ", lat: 41.1555302, lng: 28.9186509, district: "Eyüpsultan"},
+    // --- FATİH ---
+    {name: "ADANA TATLICILIK", lat: 41.0157026, lng: 28.9521422, district: "Fatih"},
+    {name: "Queb Rooftop Restaurant", lat: 41.0055509, lng: 28.9803879, district: "Fatih"},
+    {name: "Kiremit Fatih Speciality Coffee • Dessert", lat: 41.0172255, lng: 28.9515126, district: "Fatih"},
+    {name: "Balatkapı Restaurant Cafe", lat: 41.0306864, lng: 28.9501348, district: "Fatih"},
+    {name: "Levny Kitchen", lat: 41.0301518, lng: 28.9501682, district: "Fatih"},
+    {name: "Dudu Bakery Coffee", lat: 41.0054386, lng: 28.9739456, district: "Fatih"},
+    {name: "Bena Dondurmaları", lat: 41.0090771, lng: 28.9702034, district: "Fatih"},
+    {name: "Fatih Sarmacısı", lat: 41.0176924, lng: 28.9506558, district: "Fatih"},
+    {name: "Velvet Cafe, Balat", lat: 41.031071, lng: 28.948667, district: "Fatih"},
+    {name: "Aslan Restaurant", lat: 41.009807, lng: 28.9712804, district: "Fatih"},
+    {name: "Yeşil Ev Restoran", lat: 41.0066433, lng: 28.9791323, district: "Fatih"},
+    {name: "Dürümcü Raif Usta", lat: 41.0109028, lng: 28.970798, district: "Fatih"},
+    {name: "Kıztaşı Muhallebicisi - Fatih Doğal Yoğurt", lat: 41.0161882, lng: 28.9491647, district: "Fatih"},
+    {name: "Develi Etli Pide", lat: 41.0041195, lng: 28.9298642, district: "Fatih"},
+    {name: "Baran Et Mangal", lat: 41.0174737, lng: 28.9548024, district: "Fatih"},
+    {name: "Coffee Department", lat: 41.0328574, lng: 28.9457956, district: "Fatih"},
+    {name: "Tarihi Kapalı Çarsı Day Day Pastanesi", lat: 41.0095755, lng: 28.9680538, district: "Fatih"},
+    {name: "Posa Coffee Roastery", lat: 41.0251973, lng: 28.9576292, district: "Fatih"},
+    {name: "Forno Balat", lat: 41.0298333, lng: 28.9506215, district: "Fatih"},
+    {name: "Primi Balat", lat: 41.0299294, lng: 28.9511219, district: "Fatih"},
+    {name: "Root'inn", lat: 41.015019, lng: 28.974361, district: "Fatih"},
+    {name: "Garden 1897 Restaurant", lat: 41.0040252, lng: 28.9725597, district: "Fatih"},
+    {name: "Dürümcü Mustafa", lat: 41.0107241, lng: 28.9709483, district: "Fatih"},
+    // --- KADIKÖY ---
+    {name: "İkinci Meze & Bowl", lat: 40.9841239, lng: 29.0264288, district: "Kadıköy"},
+    {name: "Amata İstanbul", lat: 40.9901239, lng: 29.0235432, district: "Kadıköy"},
+    {name: "Kloft", lat: 40.9844718, lng: 29.0281179, district: "Kadıköy"},
+    {name: "Cafe Stellar", lat: 40.9952901, lng: 29.0291079, district: "Kadıköy"},
+    {name: "Müdavim Lokantası", lat: 40.9952432, lng: 29.0295151, district: "Kadıköy"},
+    {name: "Carbo Smash Burger", lat: 40.994607, lng: 29.0292072, district: "Kadıköy"},
+    {name: "Catchy BBQ Burger", lat: 40.9874105, lng: 29.0253119, district: "Kadıköy"},
+    {name: "Coach Brunch & More", lat: 41.0072964, lng: 29.0380246, district: "Kadıköy"},
+    {name: "Comfy Cadde", lat: 40.9644491, lng: 29.0743928, district: "Kadıköy"},
+    {name: "Çeşme Bazlama Kahvaltı Bağdat Caddesi Şaşkınbakkal", lat: 40.9626335, lng: 29.0744812, district: "Kadıköy"},
+    {name: "Ranchero Suadiye", lat: 40.95885, lng: 29.082108, district: "Kadıköy"},
+    {name: "Wandervogel", lat: 40.9730112, lng: 29.0447982, district: "Kadıköy"},
+    {name: "Antep Kuzu lahmacun Kilis tava", lat: 40.9554458, lng: 29.0941241, district: "Kadıköy"},
+    {name: "Josephine Cookies & Inspirations", lat: 40.963835, lng: 29.080282, district: "Kadıköy"},
+    {name: "frunch", lat: 40.9850983, lng: 29.0267514, district: "Kadıköy"},
+    {name: "Perran Ocakbaşı Caddebostan", lat: 40.967017, lng: 29.065785, district: "Kadıköy"},
+    {name: "Moni", lat: 40.9642067, lng: 29.0783039, district: "Kadıköy"},
+    {name: "gaston", lat: 40.9636138, lng: 29.0878964, district: "Kadıköy"},
+    {name: "Flake Breakfast & More", lat: 40.9940579, lng: 29.0288153, district: "Kadıköy"},
+    {name: "Crumpet London", lat: 40.9842478, lng: 29.0276622, district: "Kadıköy"},
+    {name: "Arezu Moda", lat: 40.984266, lng: 29.0226477, district: "Kadıköy"},
+    {name: "3MONKEY BURGER", lat: 40.9614049, lng: 29.0754543, district: "Kadıköy"},
+    {name: "Coffee Pots Göztepe", lat: 40.980174, lng: 29.0664507, district: "Kadıköy"},
+    {name: "Vogs Coffee Bahariye", lat: 40.9893736, lng: 29.0289378, district: "Kadıköy"},
+    {name: "Gaziantep Lahmacun ve Pide Döner Salonu", lat: 40.9731095, lng: 29.0625236, district: "Kadıköy"},
+    {name: "Guten Morgen Coffee & Sourdough", lat: 40.9847346, lng: 29.0237619, district: "Kadıköy"},
+    {name: "Kava Coffee Roasting & La Fiancee Bakery", lat: 40.9856546, lng: 29.0237343, district: "Kadıköy"},
+    {name: "Alfy Burger", lat: 41.0114176, lng: 29.0383361, district: "Kadıköy"},
+    {name: "Fahriye Cafe", lat: 40.9852358, lng: 29.0243209, district: "Kadıköy"},
+    {name: "Kızıl Sakal Sandviç", lat: 40.9873012, lng: 29.0273638, district: "Kadıköy"},
+    {name: "Maggie’s Bakery", lat: 40.9703757, lng: 29.0666749, district: "Kadıköy"},
+    {name: "Köfteci Şükrü", lat: 40.953651, lng: 29.094925, district: "Kadıköy"},
+    {name: "Ethem Efendi Kahvaltı", lat: 40.9716353, lng: 29.0606219, district: "Kadıköy"},
+    {name: "Agahoğlu Mantı Evi Erenköy", lat: 40.9757021, lng: 29.0756547, district: "Kadıköy"},
+    {name: "Flân Bakery", lat: 40.9690873, lng: 29.058517, district: "Kadıköy"},
+    {name: "Fein", lat: 40.9803926, lng: 29.0232669, district: "Kadıköy"},
+    {name: "Magnus Handmade Burgers", lat: 40.988795, lng: 29.0276489, district: "Kadıköy"},
+    {name: "Altkat Coffee Community Moda", lat: 40.984987, lng: 29.0256285, district: "Kadıköy"},
+    {name: "Dolce Far Niente", lat: 40.9841035, lng: 29.0288958, district: "Kadıköy"},
+    {name: "Affan Ocakbaşı", lat: 40.9763064, lng: 29.0477883, district: "Kadıköy"},
+    {name: "Snug", lat: 40.9856327, lng: 29.0260724, district: "Kadıköy"},
+    {name: "Paitan Ramen and Gyoza House", lat: 40.9955974, lng: 29.0296713, district: "Kadıköy"},
+    // --- SARIYER ---
+    {name: "Petra Roasting Co. Maslak", lat: 41.1086175, lng: 29.0153127, district: "Sarıyer"},
+    {name: "Tifftique Yeniköy", lat: 41.122912, lng: 29.0705259, district: "Sarıyer"},
+    {name: "Gusina", lat: 41.2128947, lng: 29.0390917, district: "Sarıyer"},
+    {name: "Fincan Brasserie&Patisserie Zekeriyaköy", lat: 41.2062055, lng: 29.0234515, district: "Sarıyer"},
+    {name: "Kardeşim Mantı", lat: 41.104949, lng: 29.055824, district: "Sarıyer"},
+    {name: "Rumeli Kale Cafe & Restaurant 'Şube'", lat: 41.0883719, lng: 29.0566379, district: "Sarıyer"},
+    {name: "Çınaraltı Necati Usta`nın Yeri", lat: 41.1678548, lng: 29.0572517, district: "Sarıyer"},
+    {name: "Fener Cafe Restaurant", lat: 41.2283543, lng: 29.1104531, district: "Sarıyer"},
+    {name: "ÖZ KANATÇI KARDEŞLER", lat: 41.1617126, lng: 29.0467453, district: "Sarıyer"},
+    {name: "Pideban Sarıyer", lat: 41.1689889, lng: 29.056546, district: "Sarıyer"},
+    {name: "Bülbültepesi Kahvaltı & Balık", lat: 41.2173623, lng: 29.1060588, district: "Sarıyer"},
+    {name: "The Whirl Roastery", lat: 41.114159, lng: 29.0191514, district: "Sarıyer"},
+    {name: "Wolk Coffee", lat: 41.1172723, lng: 29.0637615, district: "Sarıyer"},
+    {name: "Garipçe Kumsal Restaurant", lat: 41.214765, lng: 29.1081073, district: "Sarıyer"},
+    {name: "Kruvasan Arası", lat: 41.1096819, lng: 29.041102, district: "Sarıyer"},
+    {name: "Pardon Boulangerie Rumeli Hisarı", lat: 41.0870145, lng: 29.0568386, district: "Sarıyer"},
+    {name: "Dağ Restorant", lat: 41.230739, lng: 28.994242, district: "Sarıyer"},
+    {name: "ZuĞa Restaurant & Beach", lat: 41.2540487, lng: 29.0391446, district: "Sarıyer"},
+    {name: "Arşipel Balıkçısı", lat: 41.0862924, lng: 29.0564698, district: "Sarıyer"},
+    {name: "Flam Yeniköy", lat: 41.1303266, lng: 29.0565161, district: "Sarıyer"},
+    {name: "Seferbey Döner&Kebap", lat: 41.1151813, lng: 29.0164657, district: "Sarıyer"},
+    {name: "Turkcell Platinum Park", lat: 41.1153061, lng: 28.9935535, district: "Sarıyer"},
+    {name: "Noor Cafe", lat: 41.2386423, lng: 29.0543406, district: "Sarıyer"},
+    {name: "Mesela Coffee", lat: 41.1704505, lng: 29.0591849, district: "Sarıyer"},
+    {name: "Garipçe Aydın Kahvaltı ve Balık Restaurant", lat: 41.2135185, lng: 29.1091792, district: "Sarıyer"},
+    {name: "El Mundo Coffee", lat: 41.0858588, lng: 29.0463796, district: "Sarıyer"},
+    {name: "Ecco Coffee", lat: 41.170103, lng: 29.0563711, district: "Sarıyer"},
+    {name: "Dags Coffee", lat: 41.114948, lng: 28.998772, district: "Sarıyer"},
+    {name: "Qarip Restaurant", lat: 41.2136146, lng: 29.1091806, district: "Sarıyer"},
+    {name: "yeni bi'köy", lat: 41.1230778, lng: 29.0698173, district: "Sarıyer"},
+  ];
+
+  // Harita
+  const map = L.map('map').setView([41.015137, 28.979530], 12);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; OpenStreetMap contributors'
+  }).addTo(map);
+
+  let markers = [];
+
+  function updateMarkers(filteredPlaces) {
+    markers.forEach(m => map.removeLayer(m));
+    markers = [];
+    filteredPlaces.forEach(p => {
+      const marker = L.marker([p.lat, p.lng]).addTo(map).bindPopup(p.name);
+      markers.push(marker);
+    });
+    if (filteredPlaces.length > 0) {
+      const group = new L.featureGroup(markers);
+      map.fitBounds(group.getBounds().pad(0.2));
+    }
+  }
+
+  function getRandomSuggestions(filteredPlaces) {
+    const copy = [...filteredPlaces];
+    const suggestions = [];
+    for (let i = 0; i < 3 && copy.length > 0; i++) {
+      const idx = Math.floor(Math.random() * copy.length);
+      suggestions.push(copy.splice(idx, 1)[0]);
+    }
+    return suggestions;
+  }
+
+  const districtSelect = document.getElementById('district');
+  const randomBtn = document.getElementById('randomBtn');
+  const suggestionsDiv = document.getElementById('suggestions');
+
+  function updateUI() {
+    const selected = districtSelect.value;
+    const filtered = selected === 'all' ? places : places.filter(p => p.district === selected);
+    updateMarkers(filtered);
+    suggestionsDiv.innerHTML = '';
+  }
+
+  districtSelect.addEventListener('change', updateUI);
+
+  randomBtn.addEventListener('click', () => {
+    const selected = districtSelect.value;
+    const filtered = selected === 'all' ? places : places.filter(p => p.district === selected);
+    const suggestions = getRandomSuggestions(filtered);
+    suggestionsDiv.innerHTML = '<h3>Öneriler:</h3><ul>' + suggestions.map(p => `<li>${p.name}</li>`).join('') + '</ul>';
+  });
+
+  // İlk yükleme
+  updateUI();
+</script>
+
+</body>
+</html>
